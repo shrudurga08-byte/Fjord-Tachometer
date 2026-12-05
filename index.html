@@ -104,3 +104,56 @@
           <!-- Shaft 3 -->
           <div class="tach-unit" data-shaft="2">
             <div class="tach-header">
+              <span class="tach-name">SHAFT GAMMA</span>
+              <span class="tach-keys">[E / D]</span>
+            </div>
+            <div class="tach-gauge-wrap">
+              <canvas class="tach-dial" id="dial-2" width="136" height="90"></canvas>
+              <div class="tach-rpm" id="rpm-2">0 RPM</div>
+            </div>
+            <div class="tach-controls">
+              <button class="gov-btn down" data-shaft="2" data-dir="-1">▼</button>
+              <input type="range" class="gov-slider" id="slider-2" min="0" max="100" value="55" />
+              <button class="gov-btn up" data-shaft="2" data-dir="1">▲</button>
+            </div>
+            <div class="tach-state" id="state-2">OPTIMAL</div>
+          </div>
+
+          <!-- Navigation & Cryo-Pulse Module -->
+          <div class="nav-module">
+            <div class="nav-row">
+              <span class="nav-label">RUDDER STEER</span>
+              <span class="nav-key">[◄ / ►]</span>
+            </div>
+            <div class="steer-pad">
+              <button id="btn-steer-left" class="steer-btn">◄ PORT</button>
+              <button id="btn-steer-right" class="steer-btn">STBD ►</button>
+            </div>
+            <button id="btn-cryo-pulse" class="cryo-btn" disabled>
+              <span class="cryo-title">CRYO-GOVERN PULSE [SPACE]</span>
+              <div class="cryo-bar"><div id="cryo-fill" class="cryo-fill"></div></div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: BOOT / LOADING -->
+    <div id="screen-loading" class="overlay-screen active">
+      <div class="panel boot-panel">
+        <div class="studio-badge">ARCTIC RIG SYSTEMS // BUILD 2026.12</div>
+        <h1 class="game-title">FJORD TACHOMETER</h1>
+        <p class="subtitle">CALIBRATING COUPLED FLYWHEEL GOVERNORS & SONAR CHANNELS...</p>
+        <div class="progress-track">
+          <div id="boot-bar" class="progress-fill"></div>
+        </div>
+        <div id="boot-status" class="boot-status">Initializing Harmonic Audio Core...</div>
+      </div>
+    </div>
+
+    <!-- SCREEN: OPERATOR LOGIN TERMINAL -->
+    <div id="screen-login" class="overlay-screen">
+      <div class="panel login-panel">
+        <div class="studio-badge">NORDIC FJORD AUTHORITY // OPERATOR CLEARANCE</div>
+        <h2 class="game-title small">RIG ACCESS TERMINAL</h2>
+        <p class="subtitle">Authenticate your operator callsign to load tachometer telemetry, unlocked channels, and medals.</p>
