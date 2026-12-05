@@ -157,3 +157,56 @@
         <div class="studio-badge">NORDIC FJORD AUTHORITY // OPERATOR CLEARANCE</div>
         <h2 class="game-title small">RIG ACCESS TERMINAL</h2>
         <p class="subtitle">Authenticate your operator callsign to load tachometer telemetry, unlocked channels, and medals.</p>
+
+        <div class="auth-tabs">
+          <button id="tab-login" class="auth-tab active" type="button">OPERATOR SIGN IN</button>
+          <button id="tab-register" class="auth-tab" type="button">REGISTER CALLSIGN</button>
+        </div>
+
+        <div id="auth-alert" class="auth-alert hidden"></div>
+
+        <!-- LOGIN FORM -->
+        <form id="form-login" class="auth-form">
+          <div class="input-group">
+            <label for="login-callsign">OPERATOR CALLSIGN</label>
+            <input type="text" id="login-callsign" class="auth-input" placeholder="e.g. VIKING-01" maxlength="18" autocomplete="username" required />
+          </div>
+          <div class="input-group">
+            <label for="login-pin">ACCESS PASSCODE</label>
+            <input type="password" id="login-pin" class="auth-input" placeholder="••••••" maxlength="24" autocomplete="current-password" required />
+          </div>
+          <label class="remember-row">
+            <input type="checkbox" id="login-remember" checked />
+            <span>Keep Operator Session Active on This Rig</span>
+          </label>
+          <button type="submit" class="menu-btn primary full-width">AUTHENTICATE &amp; BOARD RIG</button>
+        </form>
+
+        <!-- REGISTER FORM -->
+        <form id="form-register" class="auth-form hidden">
+          <div class="input-group">
+            <label for="reg-callsign">NEW CALLSIGN (3–16 CHARS)</label>
+            <input type="text" id="reg-callsign" class="auth-input" placeholder="e.g. GLACIER-7" maxlength="16" autocomplete="username" required />
+          </div>
+          <div class="input-group">
+            <label for="reg-pin">CREATE PASSCODE (MIN 4 CHARS)</label>
+            <input type="password" id="reg-pin" class="auth-input" placeholder="••••••" maxlength="24" autocomplete="new-password" required />
+          </div>
+          <div class="input-group">
+            <label for="reg-pin-confirm">CONFIRM PASSCODE</label>
+            <input type="password" id="reg-pin-confirm" class="auth-input" placeholder="••••••" maxlength="24" autocomplete="new-password" required />
+          </div>
+          <button type="submit" class="menu-btn primary full-width">ISSUE OPERATOR LICENSE</button>
+        </form>
+
+        <div id="recent-pilots-wrap" class="recent-pilots hidden">
+          <div class="recent-label">RECENTLY DOCKED OPERATORS</div>
+          <div id="recent-pilots-list" class="recent-pills"></div>
+        </div>
+
+        <div class="auth-divider"><span>OR</span></div>
+        <button id="btn-guest-login" class="menu-btn full-width" type="button">PROVISIONAL CADET ACCESS (GUEST)</button>
+      </div>
+    </div>
+
+    <!-- SCREEN: MAIN MENU -->
