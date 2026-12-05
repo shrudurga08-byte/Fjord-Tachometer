@@ -51,3 +51,56 @@
           <div class="hud-pill">
             <span class="hud-label">SHARDS</span>
             <span id="hud-shards" class="hud-val accent-amber">0</span>
+          </div>
+          <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc)">❚❚</button>
+        </div>
+      </div>
+
+      <!-- TUTORIAL / RADIO BANNER -->
+      <div id="radio-banner" class="radio-banner hidden">
+        <div class="radio-tag">FJORD DISPATCH</div>
+        <div id="radio-text">Hold Q/A, W/S, E/D or drag sliders to align all 3 flywheels in the Emerald Zone (60–82%).</div>
+      </div>
+
+      <!-- BOTTOM TACHOMETER CONSOLE -->
+      <div class="tach-console">
+        <div class="tach-deck" id="tach-deck">
+          <!-- Shaft 1 -->
+          <div class="tach-unit" data-shaft="0">
+            <div class="tach-header">
+              <span class="tach-name">SHAFT ALPHA</span>
+              <span class="tach-keys">[Q / A]</span>
+            </div>
+            <div class="tach-gauge-wrap">
+              <canvas class="tach-dial" id="dial-0" width="136" height="90"></canvas>
+              <div class="tach-rpm" id="rpm-0">0 RPM</div>
+            </div>
+            <div class="tach-controls">
+              <button class="gov-btn down" data-shaft="0" data-dir="-1">▼</button>
+              <input type="range" class="gov-slider" id="slider-0" min="0" max="100" value="55" />
+              <button class="gov-btn up" data-shaft="0" data-dir="1">▲</button>
+            </div>
+            <div class="tach-state" id="state-0">OPTIMAL</div>
+          </div>
+
+          <!-- Shaft 2 -->
+          <div class="tach-unit" data-shaft="1">
+            <div class="tach-header">
+              <span class="tach-name">SHAFT BETA</span>
+              <span class="tach-keys">[W / S]</span>
+            </div>
+            <div class="tach-gauge-wrap">
+              <canvas class="tach-dial" id="dial-1" width="136" height="90"></canvas>
+              <div class="tach-rpm" id="rpm-1">0 RPM</div>
+            </div>
+            <div class="tach-controls">
+              <button class="gov-btn down" data-shaft="1" data-dir="-1">▼</button>
+              <input type="range" class="gov-slider" id="slider-1" min="0" max="100" value="55" />
+              <button class="gov-btn up" data-shaft="1" data-dir="1">▲</button>
+            </div>
+            <div class="tach-state" id="state-1">OPTIMAL</div>
+          </div>
+
+          <!-- Shaft 3 -->
+          <div class="tach-unit" data-shaft="2">
+            <div class="tach-header">
