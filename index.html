@@ -210,3 +210,56 @@
     </div>
 
     <!-- SCREEN: MAIN MENU -->
+    <div id="screen-menu" class="overlay-screen">
+      <div class="panel menu-panel">
+        <div class="pilot-header">
+          <div class="pilot-id-box">
+            <div class="pilot-avatar" id="pilot-avatar">OP</div>
+            <div>
+              <div class="pilot-name" id="pilot-display-name">OPERATOR</div>
+              <div class="pilot-rank" id="pilot-display-rank">RANK: SENIOR HELMSMAN</div>
+            </div>
+          </div>
+          <button id="btn-logout" class="logout-btn" title="Switch Operator">SWITCH PILOT ⏻</button>
+        </div>
+
+        <div class="studio-badge">CODE G0599 // GOVERN-DRIVEN ARCADE</div>
+        <h1 class="game-title">FJORD TACHOMETER</h1>
+        <p class="tagline">Govern coupled flywheels across glacial channels before calving icebergs seal the strait.</p>
+
+        <div class="profile-strip">
+          <div><span class="p-lbl">BEST SCORE</span><strong id="menu-best-score">0</strong></div>
+          <div><span class="p-lbl">CRYO-SHARDS</span><strong id="menu-total-shards">0</strong></div>
+          <div><span class="p-lbl">MEDALS</span><strong id="menu-achievements">0 / 8</strong></div>
+        </div>
+
+        <div class="menu-buttons">
+          <button id="btn-play" class="menu-btn primary">PLAY EXPEDITION</button>
+          <button id="btn-continue" class="menu-btn">CONTINUE MISSION</button>
+          <button id="btn-levels" class="menu-btn">CHANNEL SELECT</button>
+          <button id="btn-achievements" class="menu-btn">ACHIEVEMENTS</button>
+          <button id="btn-settings" class="menu-btn">RIG SETTINGS</button>
+          <button id="btn-credits" class="menu-btn">CREDITS</button>
+          <button id="btn-exit" class="menu-btn danger">EXIT TERMINAL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: LEVEL SELECT -->
+    <div id="screen-levels" class="overlay-screen">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>SELECT FJORD CHANNEL</h2>
+          <button class="close-btn" data-back="screen-menu">← BACK</button>
+        </div>
+        <div class="level-grid">
+          <div class="level-card" id="card-lvl-1">
+            <div class="lvl-badge">CHANNEL 01 // CALIBRATION</div>
+            <h3>STILLWATER FJORD</h3>
+            <p>Controlled strait: master coupled flywheel alignment across 8 Buoy Gates before glacial calving surges begin.</p>
+            <div class="lvl-meta">
+              <span>TARGET: 8 GATES</span>
+              <span id="lvl1-best">BEST: 0</span>
+              <span id="lvl1-stars">☆☆☆</span>
+            </div>
+            <button class="menu-btn primary" data-start-level="1">LAUNCH CHANNEL 01</button>
