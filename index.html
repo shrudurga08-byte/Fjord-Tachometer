@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0599: Fjord Tachometer — Govern-Driven Arctic Arcade</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- HUD OVERLAY -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-cluster">
+          <div class="hud-pill">
+            <span class="hud-label">HULL INTEGRITY</span>
+            <div class="hull-bar">
+              <div id="hull-fill" class="hull-fill"></div>
+            </div>
+            <span id="hull-text" class="hud-val">100%</span>
+          </div>
+
+          <div class="hud-pill">
+            <span class="hud-label">SECTOR</span>
+            <span id="hud-level" class="hud-val">CH-01</span>
+          </div>
+
+          <div class="hud-pill">
+            <span class="hud-label">GATES</span>
+            <span id="hud-gates" class="hud-val">0 / 8</span>
+          </div>
+        </div>
+
+        <div class="hud-center-timer">
+          <span class="timer-sub">CALVING WINDOW</span>
+          <div id="hud-timer" class="timer-val">24.0s</div>
+          <div id="hud-timer-bonus" class="timer-bonus">+0.0s</div>
+        </div>
+
+        <div class="hud-cluster right">
+          <div class="hud-pill">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-val">000000</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">COMBO</span>
+            <span id="hud-combo" class="hud-val accent-cyan">x1.0</span>
+          </div>
+          <div class="hud-pill">
+            <span class="hud-label">SHARDS</span>
+            <span id="hud-shards" class="hud-val accent-amber">0</span>
