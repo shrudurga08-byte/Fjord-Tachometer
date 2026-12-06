@@ -1438,3 +1438,183 @@
       }
     }
 
+    drawDial(ctx, rpm) {
+      const w = 136, h = 90;
+      const cx = w * 0.5, cy = h - 14, r = 52;
+      ctx.clearRect(0, 0, w, h);
+
+      // Base arc
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI, 0);
+      ctx.stroke();
+
+      // Emerald Optimal Zone (60% to 82%)
+      const startGreen = Math.PI + (0.60 * Math.PI);
+      const endGreen = Math.PI + (0.82 * Math.PI);
+      ctx.strokeStyle = '#2ee59d';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startGreen, endGreen);
+      ctx.stroke();
+
+      // Redline Zone (92% to 100%)
+      const startRed = Math.PI + (0.92 * Math.PI);
+      ctx.strokeStyle = '#ff4d6d';
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, startRed, 0);
+      ctx.stroke();
+
+      // Needle
+      const norm = Math.max(0, Math.min(1, rpm / 100));
+      const angle = Math.PI + norm * Math.PI;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+      ctx.strokeStyle = rpm >= 92 ? '#ff4d6d' : '#ffffff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.lineTo(r - 4, 0);
+      ctx.stroke();
+      ctx.restore();
+
+      // Center Hub
+      ctx.fillStyle = '#4deeea';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    /* ---------------- 2D CANVAS WORLD RENDERER ---------------- */
+    render() {
+      const ctx = this.ctx;
+      const w = this.canvas.width;
+      const h = this.canvas.height;
+
+      ctx.save();
+      if (this.shakeTimer > 0) {
+        const dx = (Math.random() - 0.5) * this.shakeIntensity * 2;
+        const dy = (Math.random() - 0.5) * this.shakeIntensity * 2;
+        ctx.translate(dx, dy);
+      }
+
+      // 1. Deep Arctic Fjord Water Gradient
+      const waterGrad = ctx.createLinearGradient(0, 0, 0, h);
+      if (this.currentLevel === 1) {
+        waterGrad.addColorStop(0, '#072235');
+        waterGrad.addColorStop(0.5, '#0b344f');
+        waterGrad.addColorStop(1, '#061a29');
+      } else {
+        waterGrad.addColorStop(0, '#071c2e');
+        waterGrad.addColorStop(0.5, '#0d2b45');
+        waterGrad.addColorStop(1, '#051320');
+      }
+      ctx.fillStyle = waterGrad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Level 2 Borealis Aurora Shimmer
+      if (this.currentLevel === 2) {
+        const aurora = ctx.createLinearGradient(0, 0, w, h * 0.45);
+        aurora.addColorStop(0, 'rgba(46, 229, 157, 0.08)');
+        aurora.addColorStop(0.5, 'rgba(77, 238, 234, 0.12)');
+        aurora.addColorStop(1, 'rgba(138, 92, 246, 0.06)');
+        ctx.fillStyle = aurora;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Parallax Water Ripples
+      const bounds = this.getChannelBounds();
+      ctx.strokeStyle = 'rgba(135, 225, 255, 0.09)';
+      ctx.lineWidth = 2;
+      const offset = (this.elapsed * (this.state === 'PLAYING' ? this.scrollSpeed : 50)) % 90;
+      for (let y = offset - 90; y < h; y += 90) {
+        for (let x = bounds.left + 40; x < bounds.right - 40; x += 130) {
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.quadraticCurveTo(x + 25, y - 6, x + 50, y);
+          ctx.stroke();
+        }
+      }
+
+      // 3. Glacial Fjord Cliffs (Left & Right Walls)
+      this.drawFjordWalls(ctx, w, h, bounds);
+
+      // 4. Buoy Gates
+      for (const g of this.gates) {
+        this.drawGate(ctx, g);
+      }
+
+      // 5. Pickups (Cryo-Shards & Hull Repair)
+      for (const p of this.pickups) {
+        this.drawPickup(ctx, p);
+      }
+
+      // 6. Calving Icebergs
+      for (const b of this.icebergs) {
+        this.drawIceberg(ctx, b);
+      }
+
+      // 7. Level 2 Glacier Dam Boss
+      if (this.boss) {
+        this.drawBoss(ctx, this.boss);
+      }
+
+      // 8. Player Glacier-Floe Tachometer Rig
+      this.drawPlayerRig(ctx);
+
+      // 9. Particles & Floating Combat/Score Popups
+      this.particles.render(ctx);
+
+      ctx.restore();
+    }
+
+    drawFjordWalls(ctx, w, h, bounds) {
+      // Left Cliff
+      const leftGrad = ctx.createLinearGradient(0, 0, bounds.left, 0);
+      leftGrad.addColorStop(0, '#0a1926');
+      leftGrad.addColorStop(0.75, '#193b52');
+      leftGrad.addColorStop(1, '#79c2d9');
+      ctx.fillStyle = leftGrad;
+      ctx.fillRect(0, 0, bounds.left, h);
+
+      // Right Cliff
+      const rightGrad = ctx.createLinearGradient(bounds.right, 0, w, 0);
+      rightGrad.addColorStop(0, '#79c2d9');
+      rightGrad.addColorStop(0.25, '#193b52');
+      rightGrad.addColorStop(1, '#0a1926');
+      ctx.fillStyle = rightGrad;
+      ctx.fillRect(bounds.right, 0, w - bounds.right, h);
+
+      // Jagged Ice Shelf Edge
+      ctx.fillStyle = '#c4f1ff';
+      const step = 48;
+      const shift = (this.elapsed * (this.state === 'PLAYING' ? this.scrollSpeed : 50)) % step;
+      for (let y = shift - step; y < h + step; y += step) {
+        ctx.beginPath();
+        ctx.moveTo(bounds.left, y);
+        ctx.lineTo(bounds.left + 12, y + step * 0.5);
+        ctx.lineTo(bounds.left, y + step);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(bounds.right, y);
+        ctx.lineTo(bounds.right - 12, y + step * 0.5);
+        ctx.lineTo(bounds.right, y + step);
+        ctx.fill();
+      }
+    }
+
+    drawGate(ctx, g) {
+      const leftX = g.x - g.width * 0.5;
+      const rightX = g.x + g.width * 0.5;
+      const allOptimal = [0, 1, 2].every(i => this.governor.getShaftStatus(i) === 'OPTIMAL');
+
+      // Laser / Sonar Beam between buoys
+      ctx.save();
+      ctx.strokeStyle = g.passed
+        ? (g.clean ? 'rgba(46, 229, 157, 0.35)' : 'rgba(255, 183, 77, 0.25)')
+        : (allOptimal ? '#2ee59d' : '#ffb74d');
+      ctx.lineWidth = g.passed ? 2 : 4;
+      ctx.setLineDash([10, 8]);
