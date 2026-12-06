@@ -1258,3 +1258,183 @@
           this.boss.breakerCharge = Math.max(0, (this.boss.breakerCharge || 0) - dt * 0.5);
         }
       }
+
+      // Update Pickups
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const p = this.pickups[i];
+        p.y += speed * dt;
+        p.bob += dt * 4;
+        const dist = Math.hypot(p.x - this.rig.x, p.y - this.rig.y);
+        if (dist < p.r + 30) {
+          this.audio.playShardPickup();
+          if (p.type === 'shard') {
+            this.runShards++;
+            this.save.data.totalShards++;
+            this.score += 250;
+            this.particles.spawn(p.x, p.y, 14, '#ffb74d', 130, 0.5, 3);
+            this.particles.spawnText(p.x, p.y - 20, '+1 CRYO-SHARD', '#ffb74d');
+            if (this.save.data.totalShards >= 25) this.unlockAchievement('shard_hoarder');
+          } else {
+            this.rig.hull = Math.min(100, this.rig.hull + 25);
+            this.particles.spawn(p.x, p.y, 14, '#2ee59d', 130, 0.5, 3);
+            this.particles.spawnText(p.x, p.y - 20, '+25% HULL REPAIR', '#2ee59d');
+          }
+          this.pickups.splice(i, 1);
+          continue;
+        }
+        if (p.y > this.canvas.height + 60) this.pickups.splice(i, 1);
+      }
+
+      // Update Calving Icebergs
+      for (let i = this.icebergs.length - 1; i >= 0; i--) {
+        const b = this.icebergs[i];
+        if (b.fallingTimer > 0) {
+          b.fallingTimer -= dt;
+          if (b.fallingTimer <= 0) {
+            this.particles.spawn(b.x, b.y, 18, '#eaf6ff', 140, 0.6, 3.5);
+            this.triggerShake(0.18, 4);
+          }
+          continue;
+        }
+
+        b.y += speed * 1.08 * dt;
+        b.x += b.vx * dt;
+        b.rot += b.vrot * dt;
+
+        if (b.x - b.r < bounds.left || b.x + b.r > bounds.right) {
+          b.vx *= -1;
+        }
+
+        const dist = Math.hypot(b.x - this.rig.x, b.y - this.rig.y);
+        if (dist < b.r + 24) {
+          this.audio.playIceImpact();
+          this.damageRig(22, 'CALVING ICEBERG IMPACT!');
+          this.particles.spawn(b.x, b.y, 24, '#eaf6ff', 180, 0.7, 4);
+          this.icebergs.splice(i, 1);
+          continue;
+        }
+        if (b.y > this.canvas.height + 90) this.icebergs.splice(i, 1);
+      }
+
+      this.particles.update(dt);
+      const avgRpm = this.governor.shafts.reduce((acc, s) => acc + s.rpm, 0) / 300;
+      this.audio.updateEngineHum(avgRpm, true);
+      this.updateHUD();
+    }
+
+    damageRig(amount, label) {
+      if (this.rig.invuln > 0) return;
+      this.rig.hull = Math.max(0, this.rig.hull - amount);
+      this.rig.invuln = 0.75;
+      this.triggerShake(0.3, 7);
+      this.particles.spawnText(this.rig.x, this.rig.y - 36, label, '#ff4d6d');
+
+      if (this.rig.hull <= 0) {
+        this.endGame(false, 'Hull integrity compromised by redline surges and glacial impacts.');
+      }
+    }
+
+    flashTimerBonus(text) {
+      const el = document.getElementById('hud-timer-bonus');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(this.bonusFlashTimer);
+      this.bonusFlashTimer = setTimeout(() => el.classList.remove('show'), 1200);
+    }
+
+    endGame(victory, reason = '') {
+      this.audio.updateEngineHum(0, false);
+
+      if (victory) {
+        this.state = 'VICTORY';
+        this.audio.playVictory();
+        const timeBonus = Math.round(this.timer * 80);
+        this.score += timeBonus;
+
+        const stars = this.score >= (this.currentLevel === 1 ? 6500 : 12000) ? 3
+          : this.score >= (this.currentLevel === 1 ? 4000 : 8000) ? 2 : 1;
+
+        const d = this.save.data;
+        d.bestScores[this.currentLevel] = Math.max(d.bestScores[this.currentLevel] || 0, this.score);
+        d.stars[this.currentLevel] = Math.max(d.stars[this.currentLevel] || 0, stars);
+        if (this.currentLevel === 1) {
+          d.unlockedLevel = 2;
+          this.unlockAchievement('lvl1_clear');
+        } else {
+          this.unlockAchievement('lvl2_clear');
+        }
+        if (this.redlineCount === 0) this.unlockAchievement('zero_redline');
+        if (this.score >= 15000) this.unlockAchievement('score_15k');
+        this.save.save();
+
+        document.getElementById('vic-title').textContent =
+          this.currentLevel === 1 ? 'STILLWATER FJORD SECURED' : 'BOREALIS TRENCH CONQUERED';
+        document.getElementById('vic-stars').textContent = this.renderStarString(stars);
+        document.getElementById('vic-score').textContent = this.score.toLocaleString();
+        document.getElementById('vic-combo').textContent = `x${this.maxCombo.toFixed(1)}`;
+        document.getElementById('vic-time').textContent = `${this.timer.toFixed(1)}s`;
+        document.getElementById('vic-shards').textContent = this.runShards;
+
+        const nextBtn = document.getElementById('btn-next-level');
+        nextBtn.style.display = this.currentLevel === 1 ? 'block' : 'none';
+        this.showScreen('screen-victory');
+      } else {
+        this.state = 'GAMEOVER';
+        this.audio.playGameOver();
+        const d = this.save.data;
+        d.bestScores[this.currentLevel] = Math.max(d.bestScores[this.currentLevel] || 0, this.score);
+        this.save.save();
+
+        document.getElementById('go-reason').textContent = reason;
+        document.getElementById('go-score').textContent = this.score.toLocaleString();
+        document.getElementById('go-gates').textContent = `${this.gatesCleared} / ${this.gatesTarget}`;
+        document.getElementById('go-combo').textContent = `x${this.maxCombo.toFixed(1)}`;
+        document.getElementById('go-best').textContent = d.bestScores[this.currentLevel].toLocaleString();
+        this.showScreen('screen-gameover');
+      }
+    }
+
+    /* ---------------- HUD & DIAL RENDERING ---------------- */
+    updateHUD() {
+      const hullPct = Math.round(this.rig.hull);
+      const hullFill = document.getElementById('hull-fill');
+      hullFill.style.width = hullPct + '%';
+      hullFill.style.background = hullPct > 45
+        ? 'linear-gradient(90deg, var(--emerald), var(--cyan))'
+        : 'linear-gradient(90deg, var(--crimson), var(--amber))';
+      document.getElementById('hull-text').textContent = hullPct + '%';
+
+      document.getElementById('hud-level').textContent = `CH-0${this.currentLevel}`;
+      document.getElementById('hud-gates').textContent = `${this.gatesCleared} / ${this.gatesTarget}`;
+
+      const tEl = document.getElementById('hud-timer');
+      tEl.textContent = this.timer.toFixed(1) + 's';
+      tEl.classList.toggle('low', this.timer <= 6.5);
+
+      document.getElementById('hud-score').textContent = String(this.score).padStart(6, '0');
+      document.getElementById('hud-combo').textContent = `x${this.combo.toFixed(1)}`;
+      document.getElementById('hud-shards').textContent = this.runShards;
+
+      // Cryo button
+      const cryoBtn = document.getElementById('btn-cryo-pulse');
+      cryoBtn.disabled = this.governor.cryoCharge < 100;
+      document.getElementById('cryo-fill').style.width = `${Math.round(this.governor.cryoCharge)}%`;
+
+      // Tachometer Dials
+      for (let i = 0; i < 3; i++) {
+        const rpm = this.governor.shafts[i].rpm;
+        const status = this.governor.getShaftStatus(i);
+        const unit = document.querySelector(`.tach-unit[data-shaft="${i}"]`);
+        unit.classList.toggle('optimal', status === 'OPTIMAL');
+        unit.classList.toggle('danger', status === 'REDLINE');
+
+        document.getElementById(`rpm-${i}`).textContent = `${Math.round(rpm * 45)} RPM`;
+        const stEl = document.getElementById(`state-${i}`);
+        stEl.textContent = status;
+        stEl.style.color = status === 'OPTIMAL' ? '#2ee59d'
+          : status === 'REDLINE' ? '#ff4d6d' : '#ffb74d';
+
+        this.drawDial(this.dials[i], rpm);
+      }
+    }
+
