@@ -316,3 +316,56 @@
           </div>
           <div class="setting-row">
             <label>CAMERA SCREEN SHAKE</label>
+            <button id="btn-toggle-shake" class="toggle-btn active">ENABLED</button>
+          </div>
+          <div class="setting-row">
+            <label>DISPLAY MODE</label>
+            <button id="btn-fullscreen" class="toggle-btn">TOGGLE FULLSCREEN</button>
+          </div>
+          <div class="setting-row">
+            <label>SAVE DATA</label>
+            <button id="btn-reset-save" class="toggle-btn danger">RESET PROGRESS</button>
+          </div>
+        </div>
+        <div class="controls-legend">
+          <strong>CONTROLS:</strong> [Q/A] Shaft Alpha • [W/S] Shaft Beta • [E/D] Shaft Gamma • [←/→] Rudder Steer • [SPACE] Cryo-Govern Pulse • [R] Instant Restart • [ESC/P] Pause
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: CREDITS -->
+    <div id="screen-credits" class="overlay-screen">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>CREDITS & ARCHITECTURE</h2>
+          <button class="close-btn" data-back="screen-menu">← BACK</button>
+        </div>
+        <div class="credits-body">
+          <p><strong>G0599: FJORD TACHOMETER</strong> — Govern-Driven Arctic Arcade</p>
+          <p>Engineered with custom 2D HTML5 Canvas rendering, coupled flywheel harmonic physics, procedural sprite synthesis, and real-time Web Audio API synthesis.</p>
+          <p class="muted">Designed for 60 FPS desktop &amp; touch responsiveness with persistent localStorage progression.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: PAUSE -->
+    <div id="screen-pause" class="overlay-screen">
+      <div class="panel">
+        <div class="studio-badge">GOVERNOR LOCKED</div>
+        <h2>EXPEDITION PAUSED</h2>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="menu-btn primary">RESUME RUN</button>
+          <button id="btn-restart-pause" class="menu-btn">RESTART CHANNEL [R]</button>
+          <button id="btn-pause-settings" class="menu-btn">RIG SETTINGS</button>
+          <button id="btn-quit-menu" class="menu-btn danger">ABORT TO MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: LEVEL COMPLETE / VICTORY -->
+    <div id="screen-victory" class="overlay-screen">
+      <div class="panel">
+        <div class="studio-badge success">CHANNEL CLEARED</div>
+        <h2 id="vic-title">STILLWATER FJORD SECURED</h2>
+        <div id="vic-stars" class="big-stars">★★★</div>
+        <div class="summary-grid">
