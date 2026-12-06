@@ -1078,3 +1078,183 @@
         vx: 115,
         hp: 3,
         maxHp: 3,
+        flash: 0
+      };
+      const banner = document.getElementById('radio-banner');
+      document.getElementById('radio-text').textContent = 'WARNING: GLACIER DAM BARRIER AHEAD! Align all 3 flywheels in the Emerald Zone to fire harmonic breaker pulses!';
+      banner.classList.remove('hidden');
+    }
+
+    /* ---------------- SIMULATION STEP ---------------- */
+    loop(now) {
+      const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+      this.lastFrame = now;
+
+      if (this.state === 'PLAYING') {
+        this.update(dt);
+      }
+      this.render();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    update(dt) {
+      this.elapsed += dt;
+      if (this.shakeTimer > 0) this.shakeTimer -= dt;
+      if (this.rig.invuln > 0) this.rig.invuln -= dt;
+
+      // Keyboard Governor Controls
+      const govRate = 48 * dt;
+      if (this.keys['KeyQ']) this.governor.adjustGovernor(0, govRate);
+      if (this.keys['KeyA']) this.governor.adjustGovernor(0, -govRate);
+      if (this.keys['KeyW']) this.governor.adjustGovernor(1, govRate);
+      if (this.keys['KeyS']) this.governor.adjustGovernor(1, -govRate);
+      if (this.keys['KeyE']) this.governor.adjustGovernor(2, govRate);
+      if (this.keys['KeyD']) this.governor.adjustGovernor(2, -govRate);
+
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`slider-${i}`).value = this.governor.shafts[i].governor;
+      }
+
+      // Level 2 periodic harmonic surge wave
+      if (this.currentLevel === 2) {
+        this.harmonicWaveTimer += dt;
+        if (this.harmonicWaveTimer > 11) this.harmonicWaveTimer = 0;
+      }
+      const waveActive = this.currentLevel === 2 && this.harmonicWaveTimer > 8.2;
+
+      // Update Flywheel Governor
+      const govEvents = this.governor.update(dt, this.elapsed, this.currentLevel, waveActive);
+      if (govEvents.redlineHits > 0) {
+        this.redlineCount += govEvents.redlineHits;
+        this.combo = 1.0;
+        this.damageRig(14 * govEvents.redlineHits, 'FLYWHEEL REDLINE OVERLOAD!');
+        this.audio.playRedlineAlarm();
+      }
+
+      // Rig Horizontal Steering
+      let steer = this.touchSteer;
+      if (this.keys['ArrowLeft']) steer -= 1;
+      if (this.keys['ArrowRight']) steer += 1;
+
+      const accel = 980;
+      this.rig.vx += steer * accel * dt;
+      this.rig.vx *= Math.pow(0.06, dt);
+      this.rig.x += this.rig.vx * dt;
+
+      const bounds = this.getChannelBounds();
+      const halfW = this.rig.width * 0.45;
+      if (this.rig.x < bounds.left + halfW) {
+        this.rig.x = bounds.left + halfW;
+        this.rig.vx = Math.abs(this.rig.vx) * 0.3;
+      } else if (this.rig.x > bounds.right - halfW) {
+        this.rig.x = bounds.right - halfW;
+        this.rig.vx = -Math.abs(this.rig.vx) * 0.3;
+      }
+
+      // Water wake particles
+      this.rig.wakeTimer += dt;
+      if (this.rig.wakeTimer > 0.04) {
+        this.rig.wakeTimer = 0;
+        this.particles.spawn(this.rig.x - 14, this.rig.y + 38, 1, 'rgba(190,245,255,0.55)', 35, 0.5, 3);
+        this.particles.spawn(this.rig.x + 14, this.rig.y + 38, 1, 'rgba(190,245,255,0.55)', 35, 0.5, 3);
+      }
+
+      // Countdown Timer
+      this.timer -= dt;
+      if (this.timer <= 0) {
+        this.timer = 0;
+        this.endGame(false, 'Calving countdown expired — glacial ice sealed the fjord channel.');
+        return;
+      }
+
+      // Passive score & cryo charge when holding all 3 shafts in Emerald Zone
+      if (govEvents.allOptimal) {
+        this.score += Math.round(45 * this.combo * dt);
+        this.governor.cryoCharge = Math.min(100, this.governor.cryoCharge + dt * 9);
+      }
+
+      // Update Gates
+      const speed = this.scrollSpeed + (this.combo - 1) * 14;
+      for (const g of this.gates) {
+        g.y += speed * dt;
+        if (!g.passed && Math.abs(g.y - this.rig.y) < 24) {
+          const insideGate = Math.abs(this.rig.x - g.x) <= g.width * 0.5;
+          g.passed = true;
+
+          if (insideGate && govEvents.allOptimal) {
+            // CLEAN PASS!
+            g.clean = true;
+            this.gatesCleared++;
+            this.combo = Math.min(5.0, +(this.combo + 0.5).toFixed(1));
+            this.maxCombo = Math.max(this.maxCombo, this.combo);
+
+            const timeAdd = +(4.5 + this.combo * 0.6).toFixed(1);
+            this.timer = Math.min(45, this.timer + timeAdd);
+            const pts = Math.round(500 * this.combo);
+            this.score += pts;
+            this.governor.cryoCharge = Math.min(100, this.governor.cryoCharge + 28);
+
+            this.audio.playCleanPass(this.combo);
+            this.particles.spawn(g.x, g.y, 26, '#2ee59d', 170, 0.7, 3.5);
+            this.particles.spawnText(this.rig.x, this.rig.y - 44, `CLEAN PASS +${timeAdd}s  +${pts}`, '#2ee59d');
+            this.flashTimerBonus(`+${timeAdd}s`);
+
+            this.unlockAchievement('first_clean');
+            if (this.combo >= 3.0) this.unlockAchievement('combo_3');
+          } else {
+            // MISSED OR UNGOVERNED PASS
+            this.combo = 1.0;
+            this.audio.playMissedGate();
+            this.particles.spawnText(this.rig.x, this.rig.y - 40, insideGate ? 'UNGOVERNED PASS!' : 'GATE MISSED!', '#ffb74d');
+          }
+        }
+      }
+
+      // Spawn subsequent gates until target reached
+      const topMostY = this.gates.reduce((min, g) => Math.min(min, g.y), 9999);
+      if (this.nextGateIndex <= this.gatesTarget && topMostY > -80) {
+        this.spawnGate(topMostY - 310, this.nextGateIndex++);
+      }
+      this.gates = this.gates.filter(g => g.y < this.canvas.height + 100);
+
+      // Check Level 1 completion or Level 2 Boss spawn
+      if (this.gatesCleared >= this.gatesTarget) {
+        if (this.currentLevel === 1) {
+          this.endGame(true);
+          return;
+        } else if (!this.boss) {
+          this.spawnGlacierBoss();
+        }
+      }
+
+      // Update Boss (Level 2 Finale)
+      if (this.boss) {
+        this.boss.x += this.boss.vx * dt;
+        if (this.boss.x - this.boss.width * 0.5 < bounds.left + 12 || this.boss.x + this.boss.width * 0.5 > bounds.right - 12) {
+          this.boss.vx *= -1;
+        }
+        if (this.boss.flash > 0) this.boss.flash -= dt;
+
+        // Harmonic breaker pulse fires automatically when aligned beneath boss
+        if (govEvents.allOptimal && Math.abs(this.rig.x - this.boss.x) < this.boss.width * 0.45) {
+          this.boss.breakerCharge = (this.boss.breakerCharge || 0) + dt;
+          if (this.boss.breakerCharge >= 1.35) {
+            this.boss.breakerCharge = 0;
+            this.boss.hp--;
+            this.boss.flash = 0.3;
+            this.score += 1200;
+            this.audio.playCleanPass(4);
+            this.triggerShake(0.3, 8);
+            this.particles.spawn(this.boss.x, this.boss.y + 20, 35, '#4deeea', 230, 0.8, 4);
+            this.particles.spawnText(this.boss.x, this.boss.y + 45, 'GLACIER DAM FRACTURED!', '#4deeea');
+
+            if (this.boss.hp <= 0) {
+              this.score += 2500;
+              this.endGame(true);
+              return;
+            }
+          }
+        } else {
+          this.boss.breakerCharge = Math.max(0, (this.boss.breakerCharge || 0) - dt * 0.5);
+        }
+      }
