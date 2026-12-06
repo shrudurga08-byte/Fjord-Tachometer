@@ -358,3 +358,183 @@
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) this.particles.splice(i, 1);
+      }
+      for (let i = this.popups.length - 1; i >= 0; i--) {
+        const t = this.popups[i];
+        t.y += t.vy * dt;
+        t.life -= dt;
+        if (t.life <= 0) this.popups.splice(i, 1);
+      }
+    }
+
+    render(ctx) {
+      for (const p of this.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      for (const t of this.popups) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+        ctx.font = '800 15px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#041019';
+        ctx.fillText(t.text, t.x + 1, t.y + 1);
+        ctx.fillStyle = t.color;
+        ctx.fillText(t.text, t.x, t.y);
+        ctx.restore();
+      }
+    }
+  }
+
+  /* ==========================================================================
+     4. COUPLED FLYWHEEL GOVERNOR SYSTEM
+     ========================================================================== */
+  class FlywheelGovernorSystem {
+    constructor() {
+      this.shafts = [
+        { rpm: 68, governor: 58, phase: 0, surgeFreq: 1.1, redlineTimer: 0 },
+        { rpm: 71, governor: 60, phase: 2.1, surgeFreq: 1.45, redlineTimer: 0 },
+        { rpm: 66, governor: 56, phase: 4.2, surgeFreq: 0.92, redlineTimer: 0 }
+      ];
+      this.greenMin = 60;
+      this.greenMax = 82;
+      this.redline = 92;
+      this.cryoCharge = 40;
+      this.cryoActiveTimer = 0;
+    }
+
+    reset() {
+      this.shafts.forEach((s, i) => {
+        s.rpm = 67 + i * 2;
+        s.governor = 58;
+        s.redlineTimer = 0;
+      });
+      this.cryoCharge = 40;
+      this.cryoActiveTimer = 0;
+    }
+
+    adjustGovernor(index, delta) {
+      const s = this.shafts[index];
+      if (!s) return;
+      s.governor = Math.max(0, Math.min(100, s.governor + delta));
+    }
+
+    setGovernor(index, value) {
+      const s = this.shafts[index];
+      if (!s) return;
+      s.governor = Math.max(0, Math.min(100, value));
+    }
+
+    triggerCryoPulse() {
+      if (this.cryoCharge < 100) return false;
+      this.cryoCharge = 0;
+      this.cryoActiveTimer = 4.0;
+      this.shafts.forEach(s => {
+        s.rpm = 71;
+        s.governor = 60;
+        s.redlineTimer = 0;
+      });
+      return true;
+    }
+
+    update(dt, time, levelNum, harmonicWaveActive) {
+      if (this.cryoActiveTimer > 0) {
+        this.cryoActiveTimer = Math.max(0, this.cryoActiveTimer - dt);
+      }
+
+      const surgeAmp = (levelNum === 1 ? 7.5 : 13.5) + (harmonicWaveActive ? 11 : 0);
+      const events = { redlineHits: 0, allOptimal: true };
+
+      for (let i = 0; i < 3; i++) {
+        const s = this.shafts[i];
+        const left = this.shafts[(i + 2) % 3];
+        const right = this.shafts[(i + 1) % 3];
+
+        // Natural fjord current surge + inter-shaft harmonic coupling
+        const naturalSurge = Math.sin(time * s.surgeFreq + s.phase) * surgeAmp;
+        const couplingBleed = ((left.rpm - s.rpm) + (right.rpm - s.rpm)) * 0.14;
+        const targetRpm = 24 + s.governor * 0.82 + naturalSurge + couplingBleed;
+
+        const lerpRate = this.cryoActiveTimer > 0 ? 6.0 : 3.1;
+        s.rpm += (targetRpm - s.rpm) * Math.min(1, dt * lerpRate);
+        s.rpm = Math.max(10, Math.min(105, s.rpm));
+
+        if (s.rpm < this.greenMin || s.rpm > this.greenMax) {
+          events.allOptimal = false;
+        }
+
+        if (s.rpm >= this.redline) {
+          s.redlineTimer += dt;
+          if (s.redlineTimer >= 0.85) {
+            s.redlineTimer = 0;
+            events.redlineHits++;
+          }
+        } else {
+          s.redlineTimer = Math.max(0, s.redlineTimer - dt * 1.5);
+        }
+      }
+
+      return events;
+    }
+
+    getShaftStatus(index) {
+      const rpm = this.shafts[index].rpm;
+      if (rpm >= this.redline) return 'REDLINE';
+      if (rpm > this.greenMax) return 'HIGH TORQUE';
+      if (rpm < this.greenMin) return 'UNDER-REV';
+      return 'OPTIMAL';
+    }
+  }
+
+  /* ==========================================================================
+     5. MAIN GAME CONTROLLER
+     ========================================================================== */
+  class FjordTachometerGame {
+    constructor() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      this.dials = [
+        document.getElementById('dial-0').getContext('2d'),
+        document.getElementById('dial-1').getContext('2d'),
+        document.getElementById('dial-2').getContext('2d')
+      ];
+
+      this.auth = new AuthSystem();
+      this.save = new SaveSystem();
+      this.audio = new SoundEngine(this.save);
+      this.particles = new ParticleSystem();
+      this.governor = new FlywheelGovernorSystem();
+
+      this.state = 'BOOT'; // BOOT | LOGIN | MENU | PLAYING | PAUSED | VICTORY | GAMEOVER
+      this.currentLevel = 1;
+      this.lastFrame = performance.now();
+      this.elapsed = 0;
+
+      // Gameplay run variables
+      this.rig = { x: 0, y: 0, vx: 0, width: 64, height: 86, hull: 100, invuln: 0, wakeTimer: 0 };
+      this.timer = 25;
+      this.score = 0;
+      this.combo = 1.0;
+      this.maxCombo = 1.0;
+      this.runShards = 0;
+      this.gatesCleared = 0;
+      this.gatesTarget = 8;
+      this.redlineCount = 0;
+      this.scrollSpeed = 165;
+
+      this.gates = [];
+      this.icebergs = [];
+      this.pickups = [];
+      this.boss = null;
+      this.harmonicWaveTimer = 0;
+      this.shakeTimer = 0;
+      this.shakeIntensity = 0;
