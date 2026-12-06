@@ -898,3 +898,183 @@
       click('btn-replay-victory', () => this.startLevel(this.currentLevel));
       click('btn-vic-menu', () => { this.state = 'MENU'; this.refreshMenuUI(); this.showScreen('screen-menu'); });
       click('btn-retry', () => this.startLevel(this.currentLevel));
+      click('btn-go-menu', () => { this.state = 'MENU'; this.refreshMenuUI(); this.showScreen('screen-menu'); });
+
+      // Settings controls
+      const bindSlider = (id, valId, key) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', () => {
+          const v = parseInt(el.value, 10) / 100;
+          this.save.data.settings[key] = v;
+          document.getElementById(valId).textContent = el.value + '%';
+          this.save.save();
+        });
+      };
+      bindSlider('set-master', 'val-master', 'master');
+      bindSlider('set-music', 'val-music', 'music');
+      bindSlider('set-sfx', 'val-sfx', 'sfx');
+
+      click('btn-toggle-shake', () => {
+        this.save.data.settings.shake = !this.save.data.settings.shake;
+        this.save.save();
+        this.refreshMenuUI();
+      });
+
+      click('btn-fullscreen', () => {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      click('btn-reset-save', () => {
+        this.save.reset();
+        this.refreshMenuUI();
+      });
+    }
+
+    /* ---------------- LEVEL & RUN LIFECYCLE ---------------- */
+    startLevel(levelNum) {
+      this.audio.init();
+      this.currentLevel = levelNum;
+      this.save.data.lastPlayedLevel = levelNum;
+      this.save.save();
+
+      this.governor.reset();
+      for (let i = 0; i < 3; i++) {
+        document.getElementById(`slider-${i}`).value = this.governor.shafts[i].governor;
+      }
+
+      this.rig.x = this.canvas.width * 0.5;
+      this.rig.y = this.canvas.height - 235;
+      this.rig.vx = 0;
+      this.rig.hull = 100;
+      this.rig.invuln = 0;
+
+      this.timer = levelNum === 1 ? 26.0 : 28.0;
+      this.score = 0;
+      this.combo = 1.0;
+      this.maxCombo = 1.0;
+      this.runShards = 0;
+      this.gatesCleared = 0;
+      this.gatesTarget = levelNum === 1 ? 8 : 12;
+      this.redlineCount = 0;
+      this.scrollSpeed = levelNum === 1 ? 160 : 195;
+
+      this.gates = [];
+      this.icebergs = [];
+      this.pickups = [];
+      this.boss = null;
+      this.harmonicWaveTimer = 0;
+      this.particles.particles = [];
+      this.particles.popups = [];
+
+      // Pre-seed initial Buoy Gates
+      for (let i = 0; i < 3; i++) {
+        this.spawnGate(-180 - i * 310, i + 1);
+      }
+      this.nextGateIndex = 4;
+
+      // Radio briefing
+      const banner = document.getElementById('radio-banner');
+      const rText = document.getElementById('radio-text');
+      banner.classList.remove('hidden');
+      rText.textContent = levelNum === 1
+        ? 'CHANNEL 01 CALIBRATION: Align Alpha [Q/A], Beta [W/S], and Gamma [E/D] into the Emerald Zone (60–82%) before crossing each Buoy Gate!'
+        : 'CHANNEL 02 BOREALIS TRENCH: Dodge calving icebergs, chain Clean Passes to extend the timer, and breach the Glacier Dam Boss!';
+      clearTimeout(this.bannerTimer);
+      this.bannerTimer = setTimeout(() => banner.classList.add('hidden'), 6500);
+
+      this.state = 'PLAYING';
+      this.showScreen(null);
+    }
+
+    pauseGame() {
+      if (this.state !== 'PLAYING') return;
+      this.state = 'PAUSED';
+      this.showScreen('screen-pause');
+    }
+
+    resumeGame() {
+      if (this.state !== 'PAUSED') return;
+      this.state = 'PLAYING';
+      this.showScreen(null);
+    }
+
+    activateCryoPulse() {
+      if (this.state !== 'PLAYING') return;
+      if (this.governor.triggerCryoPulse()) {
+        this.audio.playCryoPulse();
+        this.unlockAchievement('cryo_user');
+        this.particles.spawn(this.rig.x, this.rig.y, 40, '#4deeea', 220, 0.85, 4);
+        this.particles.spawnText(this.rig.x, this.rig.y - 50, 'CRYO-GOVERN PULSE!', '#4deeea');
+        this.triggerShake(0.25, 6);
+        for (let i = 0; i < 3; i++) {
+          document.getElementById(`slider-${i}`).value = this.governor.shafts[i].governor;
+        }
+      }
+    }
+
+    triggerShake(duration, intensity) {
+      if (!this.save.data.settings.shake) return;
+      this.shakeTimer = duration;
+      this.shakeIntensity = intensity;
+    }
+
+    /* ---------------- SPAWNERS ---------------- */
+    getChannelBounds() {
+      const margin = Math.max(70, this.canvas.width * 0.16);
+      return { left: margin, right: this.canvas.width - margin };
+    }
+
+    spawnGate(yPos, index) {
+      const bounds = this.getChannelBounds();
+      const gateWidth = this.currentLevel === 1 ? 185 : 155;
+      const minX = bounds.left + gateWidth * 0.5 + 16;
+      const maxX = bounds.right - gateWidth * 0.5 - 16;
+      const x = minX + Math.random() * Math.max(20, maxX - minX);
+
+      this.gates.push({
+        x,
+        y: yPos,
+        width: gateWidth,
+        index,
+        passed: false,
+        clean: false
+      });
+
+      // Spawn Cryo-Shard or Hull Repair Canister between gates
+      if (Math.random() < 0.75) {
+        const px = bounds.left + 40 + Math.random() * (bounds.right - bounds.left - 80);
+        const type = (this.rig.hull < 75 && Math.random() < 0.32) ? 'repair' : 'shard';
+        this.pickups.push({ x: px, y: yPos - 145, r: 14, type, bob: Math.random() * 6 });
+      }
+
+      // Spawn Calving Icebergs (late Level 1 or throughout Level 2)
+      const allowBergs = this.currentLevel === 2 || index >= 6;
+      if (allowBergs) {
+        const bx = bounds.left + 45 + Math.random() * (bounds.right - bounds.left - 90);
+        const isFalling = this.currentLevel === 2 && Math.random() < 0.45;
+        this.icebergs.push({
+          x: bx,
+          y: yPos - 165,
+          r: 24 + Math.random() * 14,
+          vx: (Math.random() - 0.5) * (this.currentLevel === 2 ? 75 : 30),
+          fallingTimer: isFalling ? 1.15 : 0,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.9
+        });
+      }
+    }
+
+    spawnGlacierBoss() {
+      const bounds = this.getChannelBounds();
+      this.boss = {
+        x: (bounds.left + bounds.right) * 0.5,
+        y: 135,
+        width: 240,
+        height: 54,
+        vx: 115,
+        hp: 3,
+        maxHp: 3,
