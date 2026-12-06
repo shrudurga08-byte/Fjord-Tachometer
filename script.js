@@ -178,3 +178,183 @@
           achievements: { ...(parsed.achievements || {}) },
           settings: { ...def.settings, ...(parsed.settings || {}) }
         };
+      } catch (e) {
+        return DEFAULT_SAVE();
+      }
+    }
+
+    save() {
+      try {
+        localStorage.setItem(this.profileKey, JSON.stringify(this.data));
+      } catch (e) {}
+    }
+
+    reset() {
+      this.data = DEFAULT_SAVE();
+      this.save();
+    }
+  }
+
+  /* ==========================================================================
+     2. PROCEDURAL WEB AUDIO ENGINE
+     ========================================================================== */
+  class SoundEngine {
+    constructor(saveSystem) {
+      this.saveSystem = saveSystem;
+      this.ctx = null;
+      this.humOsc = null;
+      this.humGain = null;
+      this.ambientTimer = null;
+    }
+
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        this.ctx = new AudioCtx();
+      }
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume();
+      }
+      this.startEngineHum();
+    }
+
+    getVol(type) {
+      const s = this.saveSystem.data.settings;
+      return s.master * (type === 'music' ? s.music : s.sfx);
+    }
+
+    startEngineHum() {
+      if (!this.ctx || this.humOsc) return;
+      this.humOsc = this.ctx.createOscillator();
+      this.humGain = this.ctx.createGain();
+      this.humOsc.type = 'sawtooth';
+      this.humOsc.frequency.value = 54;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 180;
+
+      this.humGain.gain.value = 0.0001;
+      this.humOsc.connect(filter);
+      filter.connect(this.humGain);
+      this.humGain.connect(this.ctx.destination);
+      this.humOsc.start();
+    }
+
+    updateEngineHum(avgRpmNorm, isPlaying) {
+      if (!this.ctx || !this.humOsc || !this.humGain) return;
+      const vol = isPlaying ? Math.max(0.001, this.getVol('music') * 0.11) : 0.0001;
+      this.humGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.08);
+      this.humOsc.frequency.setTargetAtTime(48 + avgRpmNorm * 68, this.ctx.currentTime, 0.08);
+    }
+
+    playTone(freq, duration, type = 'sine', volScale = 0.25, slideTo = null) {
+      if (!this.ctx) return;
+      const vol = this.getVol('sfx') * volScale;
+      if (vol <= 0.001) return;
+
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      }
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    playUiClick() {
+      this.init();
+      this.playTone(620, 0.07, 'triangle', 0.18, 840);
+    }
+
+    playCleanPass(combo) {
+      const base = 440 + Math.min(combo, 6) * 55;
+      this.playTone(base, 0.14, 'triangle', 0.28);
+      setTimeout(() => this.playTone(base * 1.25, 0.22, 'sine', 0.26), 70);
+    }
+
+    playMissedGate() {
+      this.playTone(210, 0.26, 'sawtooth', 0.22, 130);
+    }
+
+    playRedlineAlarm() {
+      this.playTone(880, 0.12, 'square', 0.2, 660);
+    }
+
+    playCryoPulse() {
+      this.playTone(920, 0.45, 'sine', 0.34, 240);
+      this.playTone(540, 0.4, 'triangle', 0.25, 180);
+    }
+
+    playShardPickup() {
+      this.playTone(780, 0.1, 'sine', 0.22, 1180);
+    }
+
+    playIceImpact() {
+      this.playTone(130, 0.32, 'sawtooth', 0.35, 45);
+    }
+
+    playVictory() {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, 0.28, 'triangle', 0.26), idx * 110);
+      });
+    }
+
+    playGameOver() {
+      [330, 277.18, 220, 164.81].forEach((f, idx) => {
+        setTimeout(() => this.playTone(f, 0.32, 'sawtooth', 0.24), idx * 140);
+      });
+    }
+  }
+
+  /* ==========================================================================
+     3. PARTICLE & FLOATING TEXT SYSTEM
+     ========================================================================== */
+  class ParticleSystem {
+    constructor() {
+      this.particles = [];
+      this.popups = [];
+    }
+
+    spawn(x, y, count, color, speed = 120, life = 0.6, size = 3) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = (0.3 + Math.random() * 0.7) * speed;
+        this.particles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life,
+          maxLife: life,
+          color,
+          size: size * (0.6 + Math.random() * 0.8)
+        });
+      }
+    }
+
+    spawnText(x, y, text, color = '#4deeea') {
+      this.popups.push({
+        x,
+        y,
+        vy: -42,
+        text,
+        color,
+        life: 1.15,
+        maxLife: 1.15
+      });
+    }
+
+    update(dt) {
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const p = this.particles[i];
+        p.x += p.vx * dt;
