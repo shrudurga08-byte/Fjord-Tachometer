@@ -1618,3 +1618,183 @@
         : (allOptimal ? '#2ee59d' : '#ffb74d');
       ctx.lineWidth = g.passed ? 2 : 4;
       ctx.setLineDash([10, 8]);
+      ctx.beginPath();
+      ctx.moveTo(leftX, g.y);
+      ctx.lineTo(rightX, g.y);
+      ctx.stroke();
+      ctx.restore();
+
+      // Buoy Pylons
+      [leftX, rightX].forEach(bx => {
+        ctx.fillStyle = '#0d2233';
+        ctx.beginPath();
+        ctx.arc(bx, g.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = allOptimal ? '#2ee59d' : '#ffb74d';
+        ctx.beginPath();
+        ctx.arc(bx, g.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Gate Number Tag
+      ctx.font = '700 11px Consolas, monospace';
+      ctx.fillStyle = '#eaf6ff';
+      ctx.textAlign = 'center';
+      ctx.fillText(`GATE 0${g.index}`, g.x, g.y - 10);
+    }
+
+    drawPickup(ctx, p) {
+      const y = p.y + Math.sin(p.bob) * 4;
+      ctx.save();
+      ctx.translate(p.x, y);
+      if (p.type === 'shard') {
+        ctx.fillStyle = '#ffb74d';
+        ctx.strokeStyle = '#fff3d6';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -13);
+        ctx.lineTo(10, 0);
+        ctx.lineTo(0, 13);
+        ctx.lineTo(-10, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#2ee59d';
+        ctx.beginPath();
+        ctx.arc(0, 0, 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#04141c';
+        ctx.fillRect(-6, -2, 12, 4);
+        ctx.fillRect(-2, -6, 4, 12);
+      }
+      ctx.restore();
+    }
+
+    drawIceberg(ctx, b) {
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      if (b.fallingTimer > 0) {
+        // Calving shadow warning indicator
+        ctx.strokeStyle = '#ff4d6d';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, b.r * (1 + b.fallingTimer * 0.4), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      ctx.rotate(b.rot);
+      ctx.fillStyle = '#b8ebff';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sides = 7;
+      for (let i = 0; i < sides; i++) {
+        const ang = (i / sides) * Math.PI * 2;
+        const rad = b.r * (0.82 + (i % 2) * 0.24);
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    drawBoss(ctx, boss) {
+      ctx.save();
+      ctx.translate(boss.x, boss.y);
+      ctx.fillStyle = boss.flash > 0 ? '#ffffff' : '#6ec6e6';
+      ctx.strokeStyle = '#eaf6ff';
+      ctx.lineWidth = 3;
+      ctx.fillRect(-boss.width * 0.5, -boss.height * 0.5, boss.width, boss.height);
+      ctx.strokeRect(-boss.width * 0.5, -boss.height * 0.5, boss.width, boss.height);
+
+      // Boss HP Bar
+      ctx.fillStyle = '#05121d';
+      ctx.fillRect(-70, -boss.height * 0.5 - 16, 140, 8);
+      ctx.fillStyle = '#ff4d6d';
+      ctx.fillRect(-70, -boss.height * 0.5 - 16, 140 * (boss.hp / boss.maxHp), 8);
+
+      // Harmonic Lock Beam from player when breaking boss
+      if (boss.breakerCharge > 0) {
+        ctx.strokeStyle = '#4deeea';
+        ctx.lineWidth = 3 + boss.breakerCharge * 4;
+        ctx.beginPath();
+        ctx.moveTo(0, boss.height * 0.5);
+        ctx.lineTo(this.rig.x - boss.x, this.rig.y - boss.y - 35);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    drawPlayerRig(ctx) {
+      const r = this.rig;
+      ctx.save();
+      ctx.translate(r.x, r.y);
+
+      if (r.invuln > 0 && Math.floor(r.invuln * 16) % 2 === 0) {
+        ctx.globalAlpha = 0.5;
+      }
+
+      // Glacier-Floe Pontoon Base
+      ctx.fillStyle = '#a5e3f7';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, -44);
+      ctx.lineTo(32, -16);
+      ctx.lineTo(28, 36);
+      ctx.lineTo(-28, 36);
+      ctx.lineTo(-32, -16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Industrial Tachometer Deck Housing
+      ctx.fillStyle = '#10283d';
+      ctx.fillRect(-19, -14, 38, 42);
+
+      // 3 Spinning Coupled Flywheels on the Rig Deck
+      for (let i = 0; i < 3; i++) {
+        const fy = -6 + i * 13;
+        const rpm = this.governor.shafts[i].rpm;
+        const status = this.governor.getShaftStatus(i);
+        const spin = this.elapsed * (rpm * 0.25);
+
+        ctx.save();
+        ctx.translate(0, fy);
+        ctx.rotate(spin);
+        ctx.strokeStyle = status === 'OPTIMAL' ? '#2ee59d'
+          : status === 'REDLINE' ? '#ff4d6d' : '#ffb74d';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 6, 0, Math.PI * 2);
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Cryo-Shield Aura if active
+      if (this.governor.cryoActiveTimer > 0) {
+        ctx.strokeStyle = '#4deeea';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 50, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    window.fjordGame = new FjordTachometerGame();
+  });
