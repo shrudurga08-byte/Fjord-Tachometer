@@ -273,3 +273,140 @@ html, body {
 .tach-rpm {
   position: absolute;
   bottom: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.tach-controls {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+}
+
+.gov-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(77, 238, 234, 0.35);
+  background: rgba(18, 43, 64, 0.95);
+  color: var(--cyan);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.gov-btn:active {
+  background: var(--cyan);
+  color: #041019;
+}
+
+.gov-slider {
+  flex: 1;
+  accent-color: var(--cyan);
+  cursor: pointer;
+  height: 6px;
+}
+
+.tach-state {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--emerald);
+}
+
+/* NAV MODULE */
+.nav-module {
+  background: rgba(13, 29, 44, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.nav-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.nav-key {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+}
+
+.steer-pad {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+.steer-btn {
+  padding: 9px 4px;
+  background: rgba(20, 48, 72, 0.95);
+  border: 1px solid rgba(77, 238, 234, 0.35);
+  border-radius: 6px;
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.steer-btn:active {
+  background: var(--cyan);
+  color: #05131f;
+}
+
+.cryo-btn {
+  width: 100%;
+  padding: 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(77, 238, 234, 0.45);
+  background: linear-gradient(180deg, rgba(19, 54, 79, 0.95), rgba(10, 31, 48, 0.95));
+  color: var(--text-main);
+  cursor: pointer;
+  text-align: center;
+  transition: 0.2s;
+}
+
+.cryo-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cryo-btn:not(:disabled) {
+  border-color: var(--cyan);
+  box-shadow: 0 0 16px rgba(77, 238, 234, 0.4);
+  animation: pulseReady 1s infinite alternate;
+}
+
+.cryo-title {
+  display: block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  margin-bottom: 5px;
+}
+
+.cryo-bar {
+  width: 100%;
+  height: 7px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.cryo-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--emerald));
+  transition: width 0.2s;
+}
