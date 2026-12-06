@@ -135,3 +135,141 @@ html, body {
   font-family: var(--font-mono);
   font-size: 26px;
   font-weight: 800;
+  line-height: 1.1;
+}
+
+.timer-val.low {
+  color: var(--crimson);
+  animation: pulseWarn 0.6s infinite alternate;
+}
+
+.timer-bonus {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--emerald);
+  height: 14px;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.timer-bonus.show {
+  opacity: 1;
+}
+
+.icon-btn {
+  pointer-events: auto;
+  background: rgba(12, 30, 46, 0.9);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: 0.15s;
+}
+
+.icon-btn:hover {
+  border-color: var(--cyan);
+  background: rgba(24, 56, 82, 0.95);
+}
+
+/* RADIO BANNER */
+.radio-banner {
+  align-self: center;
+  background: rgba(8, 22, 36, 0.88);
+  border-left: 4px solid var(--cyan);
+  border-right: 1px solid rgba(77, 238, 234, 0.25);
+  border-top: 1px solid rgba(77, 238, 234, 0.25);
+  border-bottom: 1px solid rgba(77, 238, 234, 0.25);
+  padding: 8px 16px;
+  border-radius: 6px;
+  max-width: 680px;
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+.radio-tag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  margin-bottom: 2px;
+}
+
+#radio-text {
+  font-size: 13px;
+  color: var(--text-main);
+}
+
+/* BOTTOM TACHOMETER DECK */
+.tach-console {
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.tach-deck {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(3, 178px) 196px;
+  gap: 10px;
+  background: rgba(7, 18, 28, 0.9);
+  border: 1px solid rgba(77, 238, 234, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
+}
+
+.tach-unit {
+  background: rgba(13, 29, 44, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.tach-unit.optimal {
+  border-color: var(--emerald);
+  box-shadow: inset 0 0 14px rgba(46, 229, 157, 0.18);
+}
+
+.tach-unit.danger {
+  border-color: var(--crimson);
+  box-shadow: inset 0 0 18px rgba(255, 77, 109, 0.28);
+}
+
+.tach-header {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.tach-keys {
+  color: var(--cyan);
+  font-family: var(--font-mono);
+}
+
+.tach-gauge-wrap {
+  position: relative;
+  width: 136px;
+  height: 82px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+
+.tach-dial {
+  display: block;
+}
+
+.tach-rpm {
+  position: absolute;
+  bottom: 4px;
