@@ -369,3 +369,57 @@
         <h2 id="vic-title">STILLWATER FJORD SECURED</h2>
         <div id="vic-stars" class="big-stars">★★★</div>
         <div class="summary-grid">
+          <div><span>FINAL SCORE</span><strong id="vic-score">0</strong></div>
+          <div><span>MAX COMBO</span><strong id="vic-combo">x1.0</strong></div>
+          <div><span>TIME REMAINING</span><strong id="vic-time">0.0s</strong></div>
+          <div><span>SHARDS COLLECTED</span><strong id="vic-shards">0</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="menu-btn primary">PROCEED TO CHANNEL 02</button>
+          <button id="btn-replay-victory" class="menu-btn">REPLAY CHANNEL</button>
+          <button id="btn-vic-menu" class="menu-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: GAME OVER -->
+    <div id="screen-gameover" class="overlay-screen">
+      <div class="panel">
+        <div class="studio-badge danger">EXPEDITION TERMINATED</div>
+        <h2>CHANNEL SEALED</h2>
+        <p id="go-reason" class="tagline">Flywheel redline cascade ruptured the main drive shaft.</p>
+        <div class="summary-grid">
+          <div><span>SCORE</span><strong id="go-score">0</strong></div>
+          <div><span>GATES CLEARED</span><strong id="go-gates">0</strong></div>
+          <div><span>PEAK COMBO</span><strong id="go-combo">x1.0</strong></div>
+          <div><span>BEST RECORD</span><strong id="go-best">0</strong></div>
+        </div>
+        <div class="menu-buttons">
+          <button id="btn-retry" class="menu-btn primary">INSTANT RESTART [R]</button>
+          <button id="btn-go-menu" class="menu-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: EXIT TERMINAL -->
+    <div id="screen-exit" class="overlay-screen">
+      <div class="panel">
+        <div class="studio-badge">RIG STANDBY</div>
+        <h2>TERMINAL OFFLINE</h2>
+        <p class="tagline">All flywheel governors disengaged and telemetry saved to local storage.</p>
+        <button id="btn-reboot" class="menu-btn primary">REBOOT RIG TERMINAL</button>
+      </div>
+    </div>
+
+    <!-- ACHIEVEMENT TOAST -->
+    <div id="toast" class="toast hidden">
+      <div class="toast-icon">★</div>
+      <div>
+        <div class="toast-title">MEDAL UNLOCKED</div>
+        <div id="toast-name" class="toast-name">First Clean Pass</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
