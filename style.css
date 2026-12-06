@@ -823,3 +823,141 @@ html, body {
 .level-card {
   background: rgba(13, 30, 46, 0.9);
   border: 1px solid rgba(77, 238, 234, 0.25);
+  border-radius: 10px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lvl-badge {
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--emerald);
+  letter-spacing: 0.1em;
+}
+
+.lvl-badge.warn {
+  color: var(--amber);
+}
+
+.level-card p {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.lvl-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--cyan);
+  background: rgba(0, 0, 0, 0.3);
+  padding: 7px 10px;
+  border-radius: 6px;
+}
+
+/* ACHIEVEMENTS */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ach-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(12, 27, 42, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  opacity: 0.5;
+}
+
+.ach-item.unlocked {
+  opacity: 1;
+  border-color: var(--emerald);
+  background: rgba(16, 42, 48, 0.9);
+}
+
+.ach-medal {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(77, 238, 234, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  color: var(--amber);
+  flex-shrink: 0;
+}
+
+.ach-info strong {
+  display: block;
+  font-size: 13px;
+}
+
+.ach-info span {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* SETTINGS */
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.setting-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--cyan);
+}
+
+.toggle-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+  background: rgba(16, 38, 58, 0.9);
+  color: var(--text-main);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle-btn.active {
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+
+.toggle-btn.danger {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+.controls-legend {
+  background: rgba(6, 15, 24, 0.8);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  text-align: left;
+}
