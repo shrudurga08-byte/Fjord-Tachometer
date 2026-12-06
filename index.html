@@ -263,3 +263,56 @@
               <span id="lvl1-stars">☆☆☆</span>
             </div>
             <button class="menu-btn primary" data-start-level="1">LAUNCH CHANNEL 01</button>
+          </div>
+
+          <div class="level-card" id="card-lvl-2">
+            <div class="lvl-badge warn">CHANNEL 02 // HIGH-PRESSURE FINALE</div>
+            <h3>BOREALIS CALVING TRENCH</h3>
+            <p>Active glacier wall: dodge falling icebergs, counter harmonic surge waves, and breach the Glacier Dam Boss.</p>
+            <div class="lvl-meta">
+              <span>TARGET: 12 GATES + BOSS</span>
+              <span id="lvl2-best">BEST: 0</span>
+              <span id="lvl2-stars">☆☆☆</span>
+            </div>
+            <button id="btn-start-lvl2" class="menu-btn primary" data-start-level="2">LAUNCH CHANNEL 02</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCREEN: ACHIEVEMENTS -->
+    <div id="screen-achievements" class="overlay-screen">
+      <div class="panel wide-panel">
+        <div class="panel-header">
+          <h2>SERVICE MEDALS & ACHIEVEMENTS</h2>
+          <button class="close-btn" data-back="screen-menu">← BACK</button>
+        </div>
+        <div id="achievements-list" class="achievements-grid"></div>
+      </div>
+    </div>
+
+    <!-- SCREEN: SETTINGS -->
+    <div id="screen-settings" class="overlay-screen">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>RIG & AUDIO SETTINGS</h2>
+          <button class="close-btn" id="btn-settings-back">← BACK</button>
+        </div>
+        <div class="settings-list">
+          <div class="setting-row">
+            <label>MASTER VOLUME</label>
+            <input type="range" id="set-master" min="0" max="100" value="80" />
+            <span id="val-master">80%</span>
+          </div>
+          <div class="setting-row">
+            <label>SYNTH AMBIENCE / MUSIC</label>
+            <input type="range" id="set-music" min="0" max="100" value="65" />
+            <span id="val-music">65%</span>
+          </div>
+          <div class="setting-row">
+            <label>TACHOMETER & ICE SFX</label>
+            <input type="range" id="set-sfx" min="0" max="100" value="85" />
+            <span id="val-sfx">85%</span>
+          </div>
+          <div class="setting-row">
+            <label>CAMERA SCREEN SHAKE</label>
