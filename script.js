@@ -538,3 +538,183 @@
       this.harmonicWaveTimer = 0;
       this.shakeTimer = 0;
       this.shakeIntensity = 0;
+      this.settingsReturnScreen = 'screen-menu';
+
+      this.keys = {};
+      this.touchSteer = 0;
+
+      this.resize();
+      window.addEventListener('resize', () => this.resize());
+      this.bindInputs();
+      this.bindUI();
+      this.runBootSequence();
+      requestAnimationFrame((t) => this.loop(t));
+    }
+
+    resize() {
+      this.canvas.width = window.innerWidth;
+      this.canvas.height = window.innerHeight;
+      if (this.rig.x === 0) {
+        this.rig.x = this.canvas.width * 0.5;
+      }
+      this.rig.y = this.canvas.height - 235;
+    }
+
+    /* ---------------- BOOT & SCREENS ---------------- */
+    runBootSequence() {
+      const bar = document.getElementById('boot-bar');
+      const status = document.getElementById('boot-status');
+      const steps = [
+        [25, 'Calibrating Coupled Flywheel Tachometers...'],
+        [58, 'Mapping Glacial Fjord Sonar Channels...'],
+        [86, 'Verifying Operator Clearance Terminal...'],
+        [100, 'All Rig Systems Nominal.']
+      ];
+      let idx = 0;
+      const tick = () => {
+        if (idx < steps.length) {
+          bar.style.width = steps[idx][0] + '%';
+          status.textContent = steps[idx][1];
+          idx++;
+          setTimeout(tick, 260);
+        } else {
+          setTimeout(() => {
+            const restored = this.auth.restoreSession();
+            if (restored) {
+              this.save.setActiveOperator(restored);
+              this.refreshMenuUI();
+              this.showScreen('screen-menu');
+              this.state = 'MENU';
+            } else {
+              this.refreshRecentOperatorsUI();
+              this.showScreen('screen-login');
+              this.state = 'LOGIN';
+            }
+          }, 220);
+        }
+      };
+      tick();
+    }
+
+    showScreen(screenId) {
+      document.querySelectorAll('.overlay-screen').forEach(el => el.classList.remove('active'));
+      if (screenId) {
+        document.getElementById(screenId).classList.add('active');
+      }
+      const hud = document.getElementById('hud');
+      if (screenId === null && this.state === 'PLAYING') {
+        hud.classList.remove('hidden');
+      } else {
+        hud.classList.add('hidden');
+      }
+    }
+
+    refreshRecentOperatorsUI() {
+      const wrap = document.getElementById('recent-pilots-wrap');
+      const list = document.getElementById('recent-pilots-list');
+      const recent = this.auth.getRecentOperators();
+      if (!recent.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      list.innerHTML = '';
+      recent.forEach(callsign => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'recent-pill';
+        btn.textContent = callsign;
+        btn.addEventListener('click', () => {
+          this.switchAuthTab('login');
+          document.getElementById('login-callsign').value = callsign;
+          document.getElementById('login-pin').focus();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    switchAuthTab(mode) {
+      const isLogin = mode === 'login';
+      document.getElementById('tab-login').classList.toggle('active', isLogin);
+      document.getElementById('tab-register').classList.toggle('active', !isLogin);
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      this.showAuthAlert('', '');
+    }
+
+    showAuthAlert(msg, type) {
+      const el = document.getElementById('auth-alert');
+      if (!msg) {
+        el.classList.add('hidden');
+        return;
+      }
+      el.textContent = msg;
+      el.className = `auth-alert ${type}`;
+    }
+
+    computePilotRank() {
+      const d = this.save.data;
+      const unlockedCount = Object.keys(d.achievements).length;
+      if (this.auth.isGuest) return 'RANK: PROVISIONAL CADET';
+      if (d.stars[2] >= 2 || unlockedCount >= 6) return 'RANK: CHIEF TACHOMETER ENGINEER';
+      if (d.unlockedLevel >= 2 || unlockedCount >= 3) return 'RANK: SENIOR FJORD HELMSMAN';
+      return 'RANK: JUNIOR RIG OPERATOR';
+    }
+
+    refreshMenuUI() {
+      const d = this.save.data;
+      const callsign = this.auth.currentUser || 'CADET-GUEST';
+      document.getElementById('pilot-display-name').textContent = callsign;
+      document.getElementById('pilot-avatar').textContent = callsign.slice(0, 2);
+      document.getElementById('pilot-display-rank').textContent = this.computePilotRank();
+
+      const best = Math.max(d.bestScores[1] || 0, d.bestScores[2] || 0);
+      document.getElementById('menu-best-score').textContent = best.toLocaleString();
+      document.getElementById('menu-total-shards').textContent = d.totalShards;
+      const unlockedCount = Object.keys(d.achievements).length;
+      document.getElementById('menu-achievements').textContent = `${unlockedCount} / ${ACHIEVEMENT_DEFS.length}`;
+
+      document.getElementById('lvl1-best').textContent = `BEST: ${d.bestScores[1] || 0}`;
+      document.getElementById('lvl1-stars').textContent = this.renderStarString(d.stars[1] || 0);
+      document.getElementById('lvl2-best').textContent = `BEST: ${d.bestScores[2] || 0}`;
+      document.getElementById('lvl2-stars').textContent = this.renderStarString(d.stars[2] || 0);
+
+      const lvl2Btn = document.getElementById('btn-start-lvl2');
+      if (d.unlockedLevel >= 2) {
+        lvl2Btn.disabled = false;
+        lvl2Btn.textContent = 'LAUNCH CHANNEL 02';
+      } else {
+        lvl2Btn.disabled = true;
+        lvl2Btn.textContent = 'LOCKED (CLEAR CH-01)';
+      }
+
+      // Sync Settings Sliders
+      document.getElementById('set-master').value = Math.round(d.settings.master * 100);
+      document.getElementById('val-master').textContent = Math.round(d.settings.master * 100) + '%';
+      document.getElementById('set-music').value = Math.round(d.settings.music * 100);
+      document.getElementById('val-music').textContent = Math.round(d.settings.music * 100) + '%';
+      document.getElementById('set-sfx').value = Math.round(d.settings.sfx * 100);
+      document.getElementById('val-sfx').textContent = Math.round(d.settings.sfx * 100) + '%';
+      const shakeBtn = document.getElementById('btn-toggle-shake');
+      shakeBtn.textContent = d.settings.shake ? 'ENABLED' : 'DISABLED';
+      shakeBtn.classList.toggle('active', d.settings.shake);
+
+      this.renderAchievementsList();
+    }
+
+    renderStarString(count) {
+      return '★'.repeat(count) + '☆'.repeat(3 - count);
+    }
+
+    renderAchievementsList() {
+      const container = document.getElementById('achievements-list');
+      container.innerHTML = '';
+      for (const a of ACHIEVEMENT_DEFS) {
+        const unlocked = !!this.save.data.achievements[a.id];
+        const div = document.createElement('div');
+        div.className = 'ach-item' + (unlocked ? ' unlocked' : '');
+        div.innerHTML = `
+          <div class="ach-medal">${unlocked ? '★' : '•'}</div>
+          <div class="ach-info">
+            <strong>${a.title}</strong>
+            <span>${a.desc}</span>
