@@ -686,3 +686,140 @@ html, body {
   color: #04111b;
   font-family: var(--font-mono);
   font-weight: 900;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pilot-name {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.pilot-rank {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--emerald);
+}
+
+.logout-btn {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 77, 109, 0.35);
+  background: rgba(45, 16, 26, 0.8);
+  color: #ff9eb0;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: 0.15s;
+}
+
+.logout-btn:hover {
+  background: rgba(255, 77, 109, 0.25);
+  border-color: var(--crimson);
+}
+
+.profile-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  background: rgba(6, 15, 24, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 18px;
+}
+
+.p-lbl {
+  display: block;
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+}
+
+.profile-strip strong {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  color: var(--cyan);
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.menu-btn {
+  padding: 11px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(77, 238, 234, 0.3);
+  background: rgba(15, 36, 56, 0.9);
+  color: var(--text-main);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.menu-btn:hover:not(:disabled) {
+  border-color: var(--cyan);
+  background: rgba(25, 58, 88, 0.95);
+  transform: translateY(-1px);
+}
+
+.menu-btn.primary {
+  background: linear-gradient(90deg, #167c96, #21a6a0);
+  border-color: var(--cyan);
+  color: #03121a;
+  font-weight: 800;
+}
+
+.menu-btn.primary:hover:not(:disabled) {
+  background: linear-gradient(90deg, #219cb8, #2ec9be);
+}
+
+.menu-btn.danger {
+  border-color: rgba(255, 77, 109, 0.45);
+  color: #ff9eb0;
+}
+
+.menu-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 10px;
+}
+
+.close-btn {
+  background: transparent;
+  border: 1px solid var(--panel-border);
+  color: var(--cyan);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+/* LEVEL CARDS */
+.level-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.level-card {
+  background: rgba(13, 30, 46, 0.9);
+  border: 1px solid rgba(77, 238, 234, 0.25);
