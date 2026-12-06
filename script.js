@@ -1798,3 +1798,4 @@
   window.addEventListener('DOMContentLoaded', () => {
     window.fjordGame = new FjordTachometerGame();
   });
+})();
