@@ -718,3 +718,183 @@
           <div class="ach-info">
             <strong>${a.title}</strong>
             <span>${a.desc}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      }
+    }
+
+    unlockAchievement(id) {
+      if (this.save.data.achievements[id]) return;
+      this.save.data.achievements[id] = Date.now();
+      this.save.save();
+      const def = ACHIEVEMENT_DEFS.find(a => a.id === id);
+      if (def) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-name').textContent = def.title;
+        toast.classList.remove('hidden');
+        clearTimeout(this.toastTimer);
+        this.toastTimer = setTimeout(() => toast.classList.add('hidden'), 3200);
+      }
+    }
+
+    /* ---------------- INPUTS & UI ---------------- */
+    bindInputs() {
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        const code = e.code;
+        this.keys[code] = true;
+
+        if (code === 'Escape' || code === 'KeyP') {
+          if (this.state === 'PLAYING') this.pauseGame();
+          else if (this.state === 'PAUSED') this.resumeGame();
+        }
+        if (code === 'KeyR' && (this.state === 'PLAYING' || this.state === 'PAUSED' || this.state === 'GAMEOVER')) {
+          this.startLevel(this.currentLevel);
+        }
+        if (code === 'Space' && this.state === 'PLAYING') {
+          e.preventDefault();
+          this.activateCryoPulse();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        this.keys[e.code] = false;
+      });
+
+      // Governor Sliders & Step Buttons
+      for (let i = 0; i < 3; i++) {
+        const slider = document.getElementById(`slider-${i}`);
+        slider.addEventListener('input', (e) => {
+          this.governor.setGovernor(i, parseFloat(e.target.value));
+        });
+      }
+
+      document.querySelectorAll('.gov-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.audio.playUiClick();
+          const s = parseInt(btn.dataset.shaft, 10);
+          const dir = parseInt(btn.dataset.dir, 10);
+          this.governor.adjustGovernor(s, dir * 5);
+          document.getElementById(`slider-${s}`).value = this.governor.shafts[s].governor;
+        });
+      });
+
+      // Steering buttons (mouse & touch)
+      const bindHold = (id, dir) => {
+        const el = document.getElementById(id);
+        const start = (e) => { e.preventDefault(); this.touchSteer = dir; };
+        const end = () => { if (this.touchSteer === dir) this.touchSteer = 0; };
+        el.addEventListener('mousedown', start);
+        el.addEventListener('touchstart', start, { passive: false });
+        window.addEventListener('mouseup', end);
+        window.addEventListener('touchend', end);
+      };
+      bindHold('btn-steer-left', -1);
+      bindHold('btn-steer-right', 1);
+
+      document.getElementById('btn-cryo-pulse').addEventListener('click', () => this.activateCryoPulse());
+    }
+
+    bindUI() {
+      const click = (id, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => { this.audio.playUiClick(); fn(); });
+      };
+
+      // Auth Terminal Tabs & Forms
+      click('tab-login', () => this.switchAuthTab('login'));
+      click('tab-register', () => this.switchAuthTab('register'));
+
+      document.getElementById('form-login').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.audio.playUiClick();
+        const callsign = document.getElementById('login-callsign').value;
+        const pin = document.getElementById('login-pin').value;
+        const remember = document.getElementById('login-remember').checked;
+        const res = this.auth.login(callsign, pin, remember);
+        if (!res.ok) {
+          this.showAuthAlert(res.msg, 'error');
+          return;
+        }
+        this.save.setActiveOperator(res.callsign);
+        this.refreshMenuUI();
+        this.showScreen('screen-menu');
+        this.state = 'MENU';
+      });
+
+      document.getElementById('form-register').addEventListener('submit', (e) => {
+        e.preventDefault();
+        this.audio.playUiClick();
+        const callsign = document.getElementById('reg-callsign').value;
+        const pin = document.getElementById('reg-pin').value;
+        const confirm = document.getElementById('reg-pin-confirm').value;
+        const res = this.auth.register(callsign, pin, confirm);
+        if (!res.ok) {
+          this.showAuthAlert(res.msg, 'error');
+          return;
+        }
+        this.save.setActiveOperator(res.callsign);
+        this.refreshMenuUI();
+        this.showScreen('screen-menu');
+        this.state = 'MENU';
+      });
+
+      click('btn-guest-login', () => {
+        const res = this.auth.loginAsGuest();
+        this.save.setActiveOperator(res.callsign);
+        this.refreshMenuUI();
+        this.showScreen('screen-menu');
+        this.state = 'MENU';
+      });
+
+      click('btn-logout', () => {
+        this.auth.logout();
+        document.getElementById('login-pin').value = '';
+        this.showAuthAlert('Operator session closed. Enter credentials to switch pilot.', 'success');
+        this.refreshRecentOperatorsUI();
+        this.showScreen('screen-login');
+        this.state = 'LOGIN';
+      });
+
+      click('btn-play', () => this.startLevel(1));
+      click('btn-continue', () => this.startLevel(this.save.data.lastPlayedLevel || 1));
+      click('btn-levels', () => { this.refreshMenuUI(); this.showScreen('screen-levels'); });
+      click('btn-achievements', () => { this.refreshMenuUI(); this.showScreen('screen-achievements'); });
+      click('btn-settings', () => { this.settingsReturnScreen = 'screen-menu'; this.refreshMenuUI(); this.showScreen('screen-settings'); });
+      click('btn-credits', () => this.showScreen('screen-credits'));
+      click('btn-exit', () => this.showScreen('screen-exit'));
+      click('btn-reboot', () => {
+        this.refreshRecentOperatorsUI();
+        this.showScreen('screen-login');
+        this.state = 'LOGIN';
+      });
+
+      document.querySelectorAll('[data-back]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.audio.playUiClick();
+          this.refreshMenuUI();
+          this.showScreen(btn.dataset.back);
+        });
+      });
+
+      document.querySelectorAll('[data-start-level]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          this.audio.playUiClick();
+          this.startLevel(parseInt(btn.dataset.startLevel, 10));
+        });
+      });
+
+      // HUD & Pause
+      click('btn-hud-pause', () => this.pauseGame());
+      click('btn-resume', () => this.resumeGame());
+      click('btn-restart-pause', () => this.startLevel(this.currentLevel));
+      click('btn-pause-settings', () => { this.settingsReturnScreen = 'screen-pause'; this.refreshMenuUI(); this.showScreen('screen-settings'); });
+      click('btn-settings-back', () => this.showScreen(this.settingsReturnScreen));
+      click('btn-quit-menu', () => { this.state = 'MENU'; this.refreshMenuUI(); this.showScreen('screen-menu'); });
+
+      // Victory & GameOver
+      click('btn-next-level', () => this.startLevel(2));
+      click('btn-replay-victory', () => this.startLevel(this.currentLevel));
+      click('btn-vic-menu', () => { this.state = 'MENU'; this.refreshMenuUI(); this.showScreen('screen-menu'); });
+      click('btn-retry', () => this.startLevel(this.currentLevel));
